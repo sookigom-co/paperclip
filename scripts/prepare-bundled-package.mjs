@@ -77,7 +77,7 @@ export function configureBundledProviderOverrides(installManifest, bundledDepend
       throw new Error(`Bundled ${agent} runtime has a conflicting producer override`);
     }
     const overrides = { [runtimePackage]: profile.agentRuntimeVersion,
-      ...(agent === "claude" ? { "@agentclientprotocol/sdk": "1.4.0", zod: "4.4.3" } : {}),
+      ...(agent === "claude" ? { "@agentclientprotocol/sdk": "1.4.0", zod: "4.6.7" } : {}),
     };
     result.overrides = { ...result.overrides, [npmSelector]: overrides };
     selected.push({ agent, ...profile });
@@ -202,6 +202,17 @@ export function stageBundledProviderOptionalDependencies(destinationDir, publish
   }
   delete result.paperclipProviderArtifacts;
   return result;
+}
+
+// A bundled zod shadows the consumer's zod for this package, so it must be the exact declared version.
+export function assertBundledZodMatchesPublished(destinationDir, publishManifest) {
+  const declared = publishManifest.dependencies?.zod;
+  const bundledPath = resolve(destinationDir, "node_modules/zod/package.json");
+  if (declared === undefined || !lstatExists(bundledPath)) return;
+  const bundled = JSON.parse(readFileSync(bundledPath, "utf8")).version;
+  if (bundled !== declared) {
+    throw new Error(`Bundled zod ${bundled} must equal the published zod dependency ${declared}`);
+  }
 }
 
 function lstatExists(path) {
@@ -409,6 +420,7 @@ export function prepareBundledPackage(sourceDir, destinationDir, { sourceRoot = 
     { cwd: destinationDir, stdio: "inherit" },
   );
   writeFileSync(deployedPackagePath, `${JSON.stringify(publishManifest, null, 2)}\n`);
+  assertBundledZodMatchesPublished(destinationDir, publishManifest);
   applyBundledDependencyPatches(destinationDir, bundledDependencies, sourceRoot);
   if (profiles.length) writeFileSync(deployedPackagePath, `${JSON.stringify(stageBundledProviderOptionalDependencies(destinationDir, publishManifest, profiles), null, 2)}\n`);
 
