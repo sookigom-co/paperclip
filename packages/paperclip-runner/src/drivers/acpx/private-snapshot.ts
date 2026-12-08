@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 // Match the admission limit and reserve separate space for qualified modules.
-export const MAX_ACPX_RUNTIME_EXECUTABLE_BYTES = 384 * 1024 * 1024;
+export const MAX_ACPX_RUNTIME_EXECUTABLE_BYTES = 512 * 1024 * 1024;
 const MAX_PACKAGE_SNAPSHOT_BYTES = 128 * 1024 * 1024;
 const MAX_SNAPSHOT_BYTES = MAX_PACKAGE_SNAPSHOT_BYTES + MAX_ACPX_RUNTIME_EXECUTABLE_BYTES;
 

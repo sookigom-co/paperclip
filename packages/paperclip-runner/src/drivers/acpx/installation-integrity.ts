@@ -53,20 +53,20 @@ const VERIFIED_PROVIDER_RUNTIME_TARGET_ENV =
 
 const QUALIFIED_CLAUDE_LINUX_X64_RUNTIME = Object.freeze({
   runtimePackageName: "@anthropic-ai/claude-agent-sdk",
-  runtimePackageVersion: "0.3.328",
+  runtimePackageVersion: "0.3.337",
   packageName: "@anthropic-ai/claude-agent-sdk-linux-x64",
-  packageVersion: "0.3.328",
-  dependencyDeclaration: "0.3.328",
+  packageVersion: "0.3.337",
+  dependencyDeclaration: "0.3.337",
   relativeExecutable: "claude",
   executableDigest:
-    "sha256:a982d38030b97e750848add2cbb2df6d9a70d5544a22ca9b216a349ba25865e8",
+    "sha256:e102f5752019657477a0f39f9c8eed2bab7bf99e6adbbe4be10f939a8990e282",
   environmentVariable: "CLAUDE_CODE_EXECUTABLE",
 });
 
 const QUALIFIED_CLAUDE_LINUX_ARM64_RUNTIME = Object.freeze({
   ...QUALIFIED_CLAUDE_LINUX_X64_RUNTIME,
   packageName: "@anthropic-ai/claude-agent-sdk-linux-arm64",
-  executableDigest: "sha256:307f8bada27b37db7553fac75e86004e3dbff5a931ffc611b54fe710ce1eb521",
+  executableDigest: "sha256:1159d8c5981163c3c988f8f543f0314ae2decee19d9c97926bad203ce93fb5ca",
 });
 
 const QUALIFIED_CLAUDE_DARWIN_RUNTIMES = {
@@ -106,8 +106,8 @@ const QUALIFIED_CLAUDE_PROVIDER_DEPENDENCIES = Object.freeze([
   }),
   Object.freeze({
     packageName: "@anthropic-ai/claude-agent-sdk",
-    packageVersion: "0.3.328",
-    // The package's own package.json still declares 0.3.257 — 0.3.328 is
+    packageVersion: "0.3.337",
+    // The package's own package.json still declares 0.3.257 — 0.3.337 is
     // only what pnpm resolves, forced by the
     // "claude-agent-acp@0.73.0>@anthropic-ai/claude-agent-sdk" override in
     // the workspace root. This field binds the declared string, not the
