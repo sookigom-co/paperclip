@@ -21,6 +21,7 @@ import { createRequire } from "node:module";
 import cliEsbuildConfig from "../cli/esbuild.config.mjs";
 import { bundledCliNpmDependencies } from "./cli-bundled-npm-dependencies.mjs";
 import {
+  assertBundledZodMatchesPublished,
   createBundledInstallManifest,
   configureBundledProviderOverrides,
   materializePublishManifest,
@@ -208,8 +209,31 @@ test("published Claude bridge pins its qualified SDK and provider dependency clo
   assert.deepEqual(installManifest.overrides["@agentclientprotocol/claude-agent-acp@0.73.0"], {
     "@anthropic-ai/claude-agent-sdk": "0.3.328",
     "@agentclientprotocol/sdk": "1.4.0",
-    zod: "4.4.3",
+    zod: "4.6.7",
   });
+});
+
+test("published server declares the exact zod its Claude bridge bundles", () => {
+  const published = materializePublishManifest(serverPackage);
+  const { installManifest } = configureBundledProviderOverrides(
+    createBundledInstallManifest(published, serverPackage.bundleDependencies),
+    serverPackage.bundleDependencies, rootPackage, profileData,
+  );
+  assert.equal(published.dependencies.zod, installManifest.overrides["@agentclientprotocol/claude-agent-acp@0.73.0"].zod);
+});
+
+test("bundled zod must equal the published zod dependency", () => {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), "paperclip-bundled-zod-")));
+  try {
+    mkdirSync(join(directory, "node_modules/zod"), { recursive: true });
+    writeFileSync(join(directory, "node_modules/zod/package.json"), JSON.stringify({ name: "zod", version: "4.4.3" }));
+    assert.throws(() => assertBundledZodMatchesPublished(directory, { dependencies: { zod: "4.6.7" } }), /Bundled zod 4\.4\.3/);
+    assert.doesNotThrow(() => assertBundledZodMatchesPublished(directory, { dependencies: {} }));
+    writeFileSync(join(directory, "node_modules/zod/package.json"), JSON.stringify({ name: "zod", version: "4.6.7" }));
+    assert.doesNotThrow(() => assertBundledZodMatchesPublished(directory, { dependencies: { zod: "4.6.7" } }));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("published Codex bridge uses its qualified producer closure without consumer overrides", () => {
