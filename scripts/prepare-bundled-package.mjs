@@ -393,16 +393,24 @@ export function readWorkspaceVersions(sourceRoot = repoRoot) {
   }));
 }
 
-// Runs the package's `prepare:<entry>` script for declared files that have not been generated yet.
-export function prepareMissingPackageFiles(sourceDir, sourcePackage) {
+// Declared files that release.sh copies into the package from the repo root before packing.
+const repoRootPackageFiles = { skills: "skills" };
+
+// Generates missing declared files from their `prepare:<entry>` script or their repo-root source.
+export function prepareMissingPackageFiles(sourceDir, sourcePackage, { sourceRoot = repoRoot } = {}) {
   for (const entry of sourcePackage.files ?? []) {
+    if (existsSync(resolve(sourceDir, entry))) continue;
     const script = `prepare:${entry}`;
-    if (existsSync(resolve(sourceDir, entry)) || !sourcePackage.scripts?.[script]) continue;
-    execFileSync("pnpm", ["run", script], {
-      cwd: sourceDir,
-      env: { ...process.env, PAPERCLIP_RELEASE_REUSE_UI_DIST: "1" },
-      stdio: "inherit",
-    });
+    if (sourcePackage.scripts?.[script]) {
+      execFileSync("pnpm", ["run", script], {
+        cwd: sourceDir,
+        env: { ...process.env, PAPERCLIP_RELEASE_REUSE_UI_DIST: "1" },
+        stdio: "inherit",
+      });
+      continue;
+    }
+    const repoRootSource = repoRootPackageFiles[entry] ? resolve(sourceRoot, repoRootPackageFiles[entry]) : undefined;
+    if (repoRootSource && existsSync(repoRootSource)) cpSync(repoRootSource, resolve(sourceDir, entry), { recursive: true });
   }
 }
 
@@ -419,11 +427,15 @@ export function prepareBundledPackage(
     throw new Error(`${sourcePackage.name} does not declare bundled dependencies`);
   }
 
-  if (prepareMissingFiles) prepareMissingPackageFiles(sourceDir, sourcePackage);
+  if (prepareMissingFiles) prepareMissingPackageFiles(sourceDir, sourcePackage, { sourceRoot });
   rmSync(destinationDir, { recursive: true, force: true });
   mkdirSync(destinationDir, { recursive: true });
   for (const entry of sourcePackage.files ?? []) {
-    cpSync(resolve(sourceDir, entry), resolve(destinationDir, entry), { recursive: true });
+    const sourcePath = resolve(sourceDir, entry);
+    if (!existsSync(sourcePath)) {
+      throw new Error(`${sourcePackage.name} lists "${entry}" in package.json files, but ${sourcePath} does not exist. Build the package and stage its release files before packaging it.`);
+    }
+    cpSync(sourcePath, resolve(destinationDir, entry), { recursive: true });
   }
   for (const entry of ["README.md", "LICENSE", "LICENSE.md"]) {
     const sourcePath = resolve(sourceDir, entry);
