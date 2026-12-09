@@ -50,6 +50,14 @@ export function createBundledInstallManifest(publishManifest, bundledDependencie
   return installManifest;
 }
 
+const bundledProviderBridges = ["@agentclientprotocol/codex-acp", "@agentclientprotocol/claude-agent-acp"];
+
+// Reads the qualified ACPX profiles when the package bundles a provider bridge.
+export function readBundledProviderProfiles(bundledDependencies, sourceRoot = repoRoot) {
+  if (!bundledDependencies.some((name) => bundledProviderBridges.includes(name))) return undefined;
+  return JSON.parse(readFileSync(resolve(sourceRoot, "packages/paperclip-runner/acpx-profiles.json"), "utf8"));
+}
+
 // npm consumers cannot inherit the workspace's pnpm overrides or patches.
 // Materialize the already-qualified provider bridge closures in the tarball,
 // with overrides confined to the temporary, scripts-disabled producer graph.
@@ -448,8 +456,7 @@ export function prepareBundledPackage(
     for (const script of ["prepare", "prepack", "postpack"]) delete publishManifest.scripts[script];
   }
   const rootPackage = JSON.parse(readFileSync(resolve(sourceRoot, "package.json"), "utf8"));
-  const profileData = bundledDependencies.includes("@agentclientprotocol/codex-acp")
-    ? JSON.parse(readFileSync(resolve(sourceRoot, "packages/paperclip-runner/acpx-profiles.json"), "utf8")) : undefined;
+  const profileData = readBundledProviderProfiles(bundledDependencies, sourceRoot);
   const { installManifest, profiles } = configureBundledProviderOverrides(
     createBundledInstallManifest(publishManifest, bundledDependencies), bundledDependencies, rootPackage, profileData,
   );

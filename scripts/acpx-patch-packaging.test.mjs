@@ -25,6 +25,7 @@ import {
   createBundledInstallManifest,
   configureBundledProviderOverrides,
   materializePublishManifest,
+  readBundledProviderProfiles,
   selectBundledDependencyPatches,
   stageBundledEsbuildOptionalDependencies,
   stageBundledProviderOptionalDependencies,
@@ -115,6 +116,9 @@ const serverPackage = JSON.parse(
 );
 const dbPackage = JSON.parse(
   await readFile(new URL("../packages/db/package.json", import.meta.url), "utf8"),
+);
+const claudeAdapterPackage = JSON.parse(
+  await readFile(new URL("../packages/adapters/claude-local/package.json", import.meta.url), "utf8"),
 );
 const releaseScript = await readFile(new URL("./release.sh", import.meta.url), "utf8");
 const releaseLib = await readFile(new URL("./release-lib.sh", import.meta.url), "utf8");
@@ -211,6 +215,40 @@ test("published Claude bridge pins its qualified SDK and provider dependency clo
     "@agentclientprotocol/sdk": "1.4.0",
     zod: "4.6.7",
   });
+});
+
+test("published Claude adapter bundles the qualified bridge closure the server ships", () => {
+  const bundled = claudeAdapterPackage.bundleDependencies;
+  assert.deepEqual(bundled, ["@agentclientprotocol/claude-agent-acp"]);
+  assert.equal(
+    claudeAdapterPackage.dependencies["@agentclientprotocol/claude-agent-acp"],
+    profileData.profiles.claude.agentServerVersion,
+  );
+  assert.equal(
+    rootPackage.pnpm.patchedDependencies["@agentclientprotocol/claude-agent-acp@0.73.0"],
+    "patches/@agentclientprotocol__claude-agent-acp@0.73.0.patch",
+  );
+  const published = materializePublishManifest(claudeAdapterPackage);
+  const { installManifest, profiles } = configureBundledProviderOverrides(
+    createBundledInstallManifest(published, bundled), bundled, rootPackage, readBundledProviderProfiles(bundled),
+  );
+  assert.deepEqual(profiles.map((profile) => profile.agent), ["claude"]);
+  assert.deepEqual(installManifest.dependencies, { "@agentclientprotocol/claude-agent-acp": "0.73.0" });
+  const server = configureBundledProviderOverrides(
+    createBundledInstallManifest(materializePublishManifest(serverPackage), serverPackage.bundleDependencies),
+    serverPackage.bundleDependencies, rootPackage, profileData,
+  );
+  assert.deepEqual(
+    installManifest.overrides["@agentclientprotocol/claude-agent-acp@0.73.0"],
+    server.installManifest.overrides["@agentclientprotocol/claude-agent-acp@0.73.0"],
+  );
+});
+
+test("bundled provider profiles load for either bridge alone and stay absent for other bundles", () => {
+  assert.equal(readBundledProviderProfiles(["acpx", "embedded-postgres"]), undefined);
+  for (const bundled of [["@agentclientprotocol/claude-agent-acp"], ["@agentclientprotocol/codex-acp"], serverPackage.bundleDependencies]) {
+    assert.equal(readBundledProviderProfiles(bundled).schema, "paperclip.acpx-profiles.v1");
+  }
 });
 
 test("published server declares the exact zod its Claude bridge bundles", () => {
