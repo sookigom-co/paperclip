@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "packageName": "@paperclipai/skills-catalog",
-  "packageVersion": "2026.1207.0-sookigom.1",
-  "generatedAt": "2026-12-09T03:10:36.054Z",
+  "packageVersion": "2026.1207.0-sookigom.2",
+  "generatedAt": "2026-12-09T10:32:57.042Z",
   "skills": [
     {
       "id": "paperclipai:bundled:docs:doc-maintenance",
