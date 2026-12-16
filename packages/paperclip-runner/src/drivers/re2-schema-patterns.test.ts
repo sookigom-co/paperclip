@@ -504,3 +504,32 @@ it("enforces ANTIGRAVITY_MCP_TOOL_LIST_BUDGET so large connector catalogs never 
   expect(canonicalNames.has("search_assigned_tools")).toBe(true);
   expect(canonicalNames.has("call_assigned_tool")).toBe(true);
 });
+
+it("keeps the type of string enum and const properties because Gemini rejects a function parameter without one", async () => {
+  // Shape of the GitHub MCP server's actions_get tool, which Gemini refused with
+  // "parameters.method schema didn't specify the schema type field".
+  const bridge = await startRunnerToolBridge({
+    preserveToolNames: true,
+    schemaPatternDialect: "re2",
+    compactToolSchemas: true,
+    tools: [{
+      name: "actions_get",
+      description: "Get details about a GitHub Actions resource",
+      inputSchema: {
+        type: "object",
+        properties: {
+          method: { type: "string", enum: ["get_workflow", "get_workflow_run"], description: "The method to execute" },
+          kind: { type: "string", const: "run" },
+          owner: { type: "string" },
+        },
+        required: ["method", "owner"],
+      },
+    }],
+    handler: async () => ({ ok: true }),
+  });
+  bridges.push(bridge);
+  const listed = (await rpc(bridge, { id: 1, method: "tools/list" })).result.tools!;
+  const properties = listed.find(tool => tool.name === "actions_get")!.inputSchema.properties as Record<string, Record<string, unknown>>;
+  expect(properties.method).toEqual({ type: "string", enum: ["get_workflow", "get_workflow_run"] });
+  expect(properties.kind).toEqual({ type: "string", const: "run" });
+});
