@@ -533,3 +533,44 @@ it("keeps the type of string enum and const properties because Gemini rejects a 
   expect(properties.method).toEqual({ type: "string", enum: ["get_workflow", "get_workflow_run"] });
   expect(properties.kind).toEqual({ type: "string", const: "run" });
 });
+
+it("gives enum and const properties an explicit type and keeps nullability in the type", async () => {
+  // Shapes from create_project and request_human_input; Gemini refused icon with
+  // "parameters.icon schema didn't specify the schema type field".
+  const bridge = await startRunnerToolBridge({
+    preserveToolNames: true,
+    schemaPatternDialect: "re2",
+    compactToolSchemas: true,
+    tools: [{
+      name: "create_project",
+      description: "Create a project",
+      inputSchema: {
+        type: "object",
+        properties: {
+          icon: { type: ["string", "null"], description: "Project icon.", enum: ["folder", "rocket", null] },
+          mode: { enum: ["a", null] },
+          status: { enum: ["backlog", "planned"] },
+          version: { const: 1 },
+          enabled: { const: true },
+          mixed: { enum: [1, "1"] },
+          file: {
+            type: "object",
+            properties: { artifactId: { type: "string" }, path: { type: "string" } },
+            oneOf: [{ properties: { artifactId: {} }, required: ["artifactId"] }, { required: ["path"] }],
+          },
+        },
+      },
+    }],
+    handler: async () => ({ ok: true }),
+  });
+  bridges.push(bridge);
+  const listed = (await rpc(bridge, { id: 1, method: "tools/list" })).result.tools!;
+  const properties = listed.find(tool => tool.name === "create_project")!.inputSchema.properties as Record<string, Record<string, unknown>>;
+  expect(properties.icon).toEqual({ type: ["string", "null"], enum: ["folder", "rocket"] });
+  expect(properties.mode).toEqual({ type: ["string", "null"], enum: ["a"] });
+  expect(properties.status).toEqual({ type: "string", enum: ["backlog", "planned"] });
+  expect(properties.version).toEqual({ type: "integer", const: 1 });
+  expect(properties.enabled).toEqual({ type: "boolean", const: true });
+  expect(properties.mixed).toEqual({ type: "string", enum: ["1"] });
+  expect(properties.file).toEqual({ type: "object", properties: { artifactId: { type: "string" }, path: { type: "string" } } });
+});
