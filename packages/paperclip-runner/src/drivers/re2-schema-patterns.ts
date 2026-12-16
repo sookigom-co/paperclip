@@ -170,6 +170,46 @@ export function compactToolDescription(
   return `${trimmed}...`;
 }
 
+function literalJsonType(values: Json[]): string | undefined {
+  const types = new Set(values.map(value => {
+    if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
+    return typeof value === "string" || typeof value === "boolean" ? typeof value : undefined;
+  }));
+  if (types.size === 2 && types.has("integer") && types.has("number")) return "number";
+  if (types.size > 1 && types.has("string")) return "string";
+  const [only] = types;
+  return types.size === 1 ? only : undefined;
+}
+
+// Matches oneOf/anyOf branches that only require one of the parent's properties.
+function isRequiredOnlyBranchList(value: Json): boolean {
+  return Array.isArray(value) && value.length > 0 && value.every(branch => {
+    if (branch === null || typeof branch !== "object" || Array.isArray(branch)) return false;
+    const { properties, required, ...rest } = branch as Record<string, Json>;
+    if (Object.keys(rest).length > 0 || !Array.isArray(required)) return false;
+    if (properties === undefined) return true;
+    return properties !== null && typeof properties === "object" && !Array.isArray(properties)
+      && Object.values(properties).every(prop => prop !== null && typeof prop === "object" && Object.keys(prop).length === 0);
+  });
+}
+
+// Gives an enum/const node an explicit `type` and keeps nullability in `type`, as Gemini requires.
+function withExplicitLiteralType(node: Record<string, Json>): Record<string, Json> {
+  const literals = Array.isArray(node.enum) ? node.enum : "const" in node ? [node.const] : undefined;
+  if (!literals) return node;
+  const nonNull = literals.filter(value => value !== null);
+  const type = literalJsonType(nonNull);
+  if (!type) return node;
+  if (node.type === undefined && node.anyOf === undefined && node.oneOf === undefined && node.allOf === undefined && node.$ref === undefined) {
+    node.type = nonNull.length < literals.length ? [type, "null"] : type;
+  }
+  if (Array.isArray(node.enum)) {
+    const nullable = node.type === "null" || (Array.isArray(node.type) && node.type.includes("null"));
+    node.enum = literals.filter(value => value === null ? !nullable : type !== "string" || typeof value === "string");
+  }
+  return node;
+}
+
 /**
  * Compact a JSON Schema for MCP clients with a tight total tool-declaration
  * byte budget (e.g., Antigravity CLI, which packs MCP tools smallest-first and
@@ -184,10 +224,10 @@ export function compactToolInputSchema(schema: Json): Json {
   if (schema === null || typeof schema !== "object") return schema;
   const record = schema as Record<string, Json>;
   const result: Record<string, Json> = {};
-  // Keeps `type` beside enum/const because Gemini rejects a parameter without one.
   for (const [key, value] of Object.entries(record)) {
     if (COMPACT_DROPPED_SCHEMA_KEYWORDS.has(key)) continue;
     if (key === "additionalProperties" && typeof value === "boolean") continue;
+    if ((key === "oneOf" || key === "anyOf") && isRequiredOnlyBranchList(value)) continue;
     if (LITERAL_DATA_SCHEMA_KEYWORDS.has(key)) {
       result[key] = structuredClone(value);
     } else if ((key === "patternProperties" || SCHEMA_MAP_KEYWORDS.has(key)) && value !== null && typeof value === "object" && !Array.isArray(value)) {
@@ -200,5 +240,5 @@ export function compactToolInputSchema(schema: Json): Json {
       result[key] = compactToolInputSchema(value);
     }
   }
-  return result;
+  return withExplicitLiteralType(result);
 }
