@@ -208,8 +208,9 @@ function withExplicitLiteralType(node: Record<string, Json>): Record<string, Jso
     delete node.enum;
     delete node.const;
   } else if (Array.isArray(node.enum)) {
-    const nullable = node.type === "null" || (Array.isArray(node.type) && node.type.includes("null"));
-    node.enum = literals.filter(value => value === null ? !nullable : typeof value === "string");
+    // Gemini rejects a type list beside enum, so string enums advertise one scalar type without null.
+    if (Array.isArray(node.type) && node.type.includes("string")) node.type = "string";
+    node.enum = literals.filter(value => typeof value === "string");
   }
   return node;
 }
@@ -220,7 +221,7 @@ function withExplicitLiteralType(node: Record<string, Json>): Record<string, Jso
  * drops large tools like `paperclip_finish` when the server overflows).
  * Drops metadata/format/pattern/range keywords from schema nodes while
  * preserving all property names (including keys named `description` or
- * `title`), nullable types, literal `enum`/`const` values, and `required`
+ * `title`), nullable types outside string enums, literal string `enum`/`const` values, and `required`
  * lists. Calls are still validated against the original full schema.
  */
 export function compactToolInputSchema(schema: Json): Json {
