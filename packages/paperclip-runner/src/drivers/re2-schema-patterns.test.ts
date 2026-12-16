@@ -567,8 +567,9 @@ it("gives enum and const properties an explicit type and keeps nullability in th
   bridges.push(bridge);
   const listed = (await rpc(bridge, { id: 1, method: "tools/list" })).result.tools!;
   const properties = listed.find(tool => tool.name === "create_project")!.inputSchema.properties as Record<string, Record<string, unknown>>;
-  expect(properties.icon).toEqual({ type: ["string", "null"], enum: ["folder", "rocket"] });
-  expect(properties.mode).toEqual({ type: ["string", "null"], enum: ["a"] });
+  // A type list beside enum still fails Gemini with the same error, so enum params advertise one scalar type.
+  expect(properties.icon).toEqual({ type: "string", enum: ["folder", "rocket"] });
+  expect(properties.mode).toEqual({ type: "string", enum: ["a"] });
   expect(properties.status).toEqual({ type: "string", enum: ["backlog", "planned"] });
   // Gemini accepts enum only on strings, so non-string literals keep just their type.
   expect(properties.version).toEqual({ type: "integer" });
