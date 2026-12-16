@@ -203,9 +203,13 @@ function withExplicitLiteralType(node: Record<string, Json>): Record<string, Jso
   if (node.type === undefined && node.anyOf === undefined && node.oneOf === undefined && node.allOf === undefined && node.$ref === undefined) {
     node.type = nonNull.length < literals.length ? [type, "null"] : type;
   }
-  if (Array.isArray(node.enum)) {
+  // Gemini accepts enum only on strings; non-string literals keep just their type.
+  if (type !== "string") {
+    delete node.enum;
+    delete node.const;
+  } else if (Array.isArray(node.enum)) {
     const nullable = node.type === "null" || (Array.isArray(node.type) && node.type.includes("null"));
-    node.enum = literals.filter(value => value === null ? !nullable : type !== "string" || typeof value === "string");
+    node.enum = literals.filter(value => value === null ? !nullable : typeof value === "string");
   }
   return node;
 }

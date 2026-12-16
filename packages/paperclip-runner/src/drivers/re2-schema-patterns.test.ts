@@ -552,6 +552,7 @@ it("gives enum and const properties an explicit type and keeps nullability in th
           status: { enum: ["backlog", "planned"] },
           version: { const: 1 },
           enabled: { const: true },
+          level: { type: "integer", enum: [1, 2, 3] },
           mixed: { enum: [1, "1"] },
           file: {
             type: "object",
@@ -569,8 +570,10 @@ it("gives enum and const properties an explicit type and keeps nullability in th
   expect(properties.icon).toEqual({ type: ["string", "null"], enum: ["folder", "rocket"] });
   expect(properties.mode).toEqual({ type: ["string", "null"], enum: ["a"] });
   expect(properties.status).toEqual({ type: "string", enum: ["backlog", "planned"] });
-  expect(properties.version).toEqual({ type: "integer", const: 1 });
-  expect(properties.enabled).toEqual({ type: "boolean", const: true });
+  // Gemini accepts enum only on strings, so non-string literals keep just their type.
+  expect(properties.version).toEqual({ type: "integer" });
+  expect(properties.enabled).toEqual({ type: "boolean" });
+  expect(properties.level).toEqual({ type: "integer" });
   expect(properties.mixed).toEqual({ type: "string", enum: ["1"] });
   expect(properties.file).toEqual({ type: "object", properties: { artifactId: { type: "string" }, path: { type: "string" } } });
 });
