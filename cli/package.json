@@ -1,6 +1,6 @@
 {
   "name": "paperclipai",
-  "version": "2026.1214.0-sookigom.5",
+  "version": "2026.1214.0-sookigom.6",
   "description": "Paperclip CLI — orchestrate AI agent teams to run a business",
   "type": "module",
   "bin": {
