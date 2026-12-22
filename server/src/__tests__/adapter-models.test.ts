@@ -74,12 +74,16 @@ describe("adapter model listing", () => {
     expect(models.some((model) => model.id === "claude-mythos-5")).toBe(true);
     // Opus 5 is a current GA flagship and must be offered even when live discovery is unavailable.
     expect(models.some((model) => model.id === "claude-opus-5")).toBe(true);
+    expect(models).toContainEqual({ id: "claude-opus-5-6", label: "Claude Opus 5.6" });
+    expect(models).toContainEqual({ id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6" });
     expect(models).toContainEqual({ id: "claude-opus-5-5", label: "Claude Opus 5.5" });
     expect(models).toContainEqual({ id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" });
     expect(models).toContainEqual({ id: "claude-haiku-5-5", label: "Claude Haiku 5.5" });
     const haikuIndex = models.findIndex((model) => model.id === "claude-haiku-5-5");
     const olderHaikuIndex = models.findIndex((model) => model.id === "claude-haiku-4-5");
-    expect(haikuIndex).toBeGreaterThan(models.findIndex((model) => model.id === "claude-sonnet-5-5"));
+    expect(haikuIndex).toBeGreaterThan(models.findIndex((model) => model.id === "claude-sonnet-5-6"));
+    expect(models.findIndex((model) => model.id === "claude-opus-5-6"))
+      .toBeLessThan(models.findIndex((model) => model.id === "claude-opus-5-5"));
     expect(olderHaikuIndex).toBeGreaterThan(haikuIndex);
     expect(fetchSpy).not.toHaveBeenCalled();
   });

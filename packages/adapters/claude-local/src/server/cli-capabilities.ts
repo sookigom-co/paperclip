@@ -44,6 +44,8 @@ export function minimumClaudeCliVersionForModel(model: string): string | null {
   if (modelId === "claude-opus-5-5") return "2.1.280";
   if (modelId === "claude-sonnet-5-5") return "2.1.284";
   if (modelId === "claude-haiku-5-5") return "2.1.293";
+  // Claude Code 2.1.354 changelog: "Added Claude Opus 5.6 (`claude-opus-5-6`)" and Sonnet 5.6.
+  if (modelId === "claude-opus-5-6" || modelId === "claude-sonnet-5-6") return "2.1.354";
   return modelId === "claude-fable-5-1"
     ? CLAUDE_FABLE_5_1_MIN_CLI_VERSION
     : null;
