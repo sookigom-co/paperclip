@@ -18,6 +18,9 @@ const BEDROCK_MODELS: AdapterModel[] = [
   { id: "global.anthropic.claude-fable-5-2", label: "Bedrock Fable 5.2" },
   // Fable 5.1's documented geo inference ID carries no -v1 suffix, unlike earlier entries.
   { id: "us.anthropic.claude-fable-5-1", label: "Bedrock Fable 5.1" },
+  // Opus 5.6 and Sonnet 5.6 are documented on Bedrock by their global inference profile IDs.
+  { id: "global.anthropic.claude-opus-5-6", label: "Bedrock Opus 5.6" },
+  { id: "global.anthropic.claude-sonnet-5-6", label: "Bedrock Sonnet 5.6" },
   { id: "us.anthropic.claude-opus-5-5", label: "Bedrock Opus 5.5" },
   // Sonnet 5.5's documented Bedrock ID is dateless, like Fable 5.1 and Opus 5.5.
   { id: "us.anthropic.claude-sonnet-5-5", label: "Bedrock Sonnet 5.5" },

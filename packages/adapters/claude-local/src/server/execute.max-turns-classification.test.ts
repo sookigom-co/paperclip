@@ -57,7 +57,7 @@ function buildProcResult(resultEvent: Record<string, unknown>, extraStdout = "")
 function mockExecutionResult(result: RunProcessResult) {
   runAdapterExecutionTargetProcess.mockImplementation(async (_runId: string, _target: unknown, _command: string, args: string[]) =>
     args.includes("--version")
-      ? { ...result, exitCode: 0, stdout: "2.1.284 (Claude Code)" }
+      ? { ...result, exitCode: 0, stdout: "2.1.354 (Claude Code)" }
       : result,
   );
 }

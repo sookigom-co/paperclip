@@ -56,21 +56,24 @@ describe("Claude model defaults", () => {
     expect(claudeLocalReasoningEffortsForModel("claude-sonnet-4-5")).toEqual(["low", "medium", "high"]);
     expect(claudeLocalReasoningEffortsForModel("claude-haiku-4-5")).toEqual([]);
     expect(claudeLocalReasoningEffortsForModel("claude-haiku-5-5")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(claudeLocalReasoningEffortsForModel("claude-opus-5-6")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(claudeLocalReasoningEffortsForModel("claude-sonnet-5-6")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(claudeLocalReasoningEffortsForModel("global.anthropic.claude-opus-5-6")).toEqual(["low", "medium", "high", "xhigh", "max"]);
     expect(claudeLocalReasoningEffortsForModel("custom-model")).toEqual(["low", "medium", "high"]);
   });
 
   it("maps an Agent SDK 0.3.N release to the Claude Code 2.1.N it bundles", () => {
     expect(claudeCodeVersionForAgentSdk("0.3.286")).toBe("2.1.286");
-    expect(claudeCodeVersionForAgentSdk("0.3.337")).toBe("2.1.337");
+    expect(claudeCodeVersionForAgentSdk("0.3.354")).toBe("2.1.354");
     expect(claudeCodeVersionForAgentSdk(" 0.3.321 ")).toBe("2.1.321");
     for (const version of ["0.4.1", "0.3.286-beta.1", "", null, undefined]) {
       expect(claudeCodeVersionForAgentSdk(version)).toBeNull();
     }
   });
 
-  it.each([undefined, null, "", "  "])("uses Opus 5.5 for an unset model (%j)", (model) => {
-    expect(DEFAULT_CLAUDE_LOCAL_MODEL).toBe("claude-opus-5-5");
-    expect(resolveClaudeModel(model)).toBe("claude-opus-5-5");
+  it.each([undefined, null, "", "  "])("uses Opus 5.6 for an unset model (%j)", (model) => {
+    expect(DEFAULT_CLAUDE_LOCAL_MODEL).toBe("claude-opus-5-6");
+    expect(resolveClaudeModel(model)).toBe("claude-opus-5-6");
   });
 
   it("keeps explicit model IDs ahead of environment overrides", () => {

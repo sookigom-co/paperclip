@@ -83,6 +83,24 @@ describe("complete Anthropic receipt pricing", () => {
       outputCentsPerMillion: "1000",
     });
 
+    const opus56 = priceAnthropicReceipt({ ...receipt, model: "claude-opus-5-6" });
+    expect(opus56.costStatus).toBe("estimated");
+    expect(opus56.pricingProvenance).toMatchObject({
+      inputCentsPerMillion: "400",
+      cachedInputCentsPerMillion: "20",
+      cacheWriteCentsPerMillion: "800",
+      outputCentsPerMillion: "2000",
+    });
+
+    const sonnet56 = priceAnthropicReceipt({ ...receipt, model: "claude-sonnet-5-6" });
+    expect(sonnet56.costStatus).toBe("estimated");
+    expect(sonnet56.pricingProvenance).toMatchObject({
+      inputCentsPerMillion: "200",
+      cachedInputCentsPerMillion: "10",
+      cacheWriteCentsPerMillion: "400",
+      outputCentsPerMillion: "1000",
+    });
+
     const haiku45 = priceAnthropicReceipt({ ...receipt, model: "claude-haiku-4-5" });
     expect(haiku45.costStatus).toBe("estimated");
     expect(haiku45.pricingProvenance).toMatchObject({
