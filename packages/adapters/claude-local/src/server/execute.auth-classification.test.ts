@@ -464,7 +464,7 @@ describe("claude_local auth classification execute errorCode", () => {
       };
       runAdapterExecutionTargetProcess.mockImplementation(
         async (_runId: string, _target: unknown, _command: string, args: string[]) =>
-          args.includes("--version") ? { ...proc, exitCode: 0, stdout: "2.1.284 (Claude Code)", stderr: "" } : proc,
+          args.includes("--version") ? { ...proc, exitCode: 0, stdout: "2.1.354 (Claude Code)", stderr: "" } : proc,
       );
 
       const outcome = await execute(buildContext() as never);
